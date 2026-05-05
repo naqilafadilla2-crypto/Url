@@ -7,7 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <style>
         body {
-            background: linear-gradient(135deg, #3b62d6 0%, #4e7ef0 100%);
+            background: linear-gradient(135deg, #0a978e 0%, #0a978e 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -24,7 +24,7 @@
             box-shadow: 0 10px 40px rgba(0,0,0,0.2);
         }
         .register-header {
-            background: linear-gradient(135deg, #3b62d6 0%, #4e7ef0 100%);
+            background: linear-gradient(135deg, #0a978e 0%, #0a978e 100%);
             color: white;
             padding: 2rem;
             border-radius: 12px 12px 0 0;
@@ -38,11 +38,11 @@
             border-radius: 8px;
         }
         .btn-primary {
-            background: linear-gradient(135deg, #3b62d6 0%, #4e7ef0 100%);
+            background: linear-gradient(135deg, #0a978e 0%, #0a978e 100%);
             border: none;
         }
         .btn-primary:hover {
-            background: linear-gradient(135deg, #2a4a9d 0%, #3b62d6 100%);
+            background: linear-gradient(135deg, #08756e 0%, #0a978e 100%);
         }
     </style>
 </head>

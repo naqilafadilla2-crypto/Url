@@ -69,7 +69,8 @@
 @section('scripts')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-window.APP_URL = '{{ config('app.url') ?: request()->getSchemeAndHttpHost() }}';
+// Use current request host untuk QR dan short URL agar accessible dari browser
+window.APP_URL = '{{ request()->getSchemeAndHttpHost() }}';
 
 document.addEventListener('DOMContentLoaded', function () {
     // QR code for created link

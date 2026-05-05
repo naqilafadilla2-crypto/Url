@@ -23,8 +23,8 @@
 <div class="row g-4">
     @foreach($links as $link)
     @php
-        $appUrl = config('app.url') ?: request()->getSchemeAndHttpHost();
-        $shortUrl = rtrim($appUrl, '/') . '/' . $link->short_code;
+        // Use the current request host untuk short URL agar accessible dari browser client
+        $shortUrl = rtrim(request()->getSchemeAndHttpHost(), '/') . '/' . $link->short_code;
     @endphp
     <div class="col-md-6 col-lg-4">
         <div id="link-{{ $link->id }}" class="card" style="height:100%; display:flex; flex-direction:column; border:1px solid #e0e0e0; border-radius:8px; overflow:hidden">
@@ -33,7 +33,7 @@
                     <h5 class="card-title mb-0" style="flex:1">{{ $link->title }}</h5>
                     <div style="display:flex; gap:8px; align-items:center">
                         <span class="badge bg-info">{{ $link->user->name ?? 'Unknown' }}</span>
-                        <span class="badge" style="background:#23306a">{{ $link->total_clicks ?? 0 }}</span>
+                        <span class="badge" style="background:#0a978e">{{ $link->total_clicks ?? 0 }}</span>
                     </div>
                 </div>
                 <small class="text-muted d-block mb-2" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%">{{ $link->long_url }}</small>
@@ -46,9 +46,12 @@
             <div class="card-footer" style="background:#f8f9fa; border-top:1px solid #e0e0e0; padding:12px; display:flex; gap:8px; flex-wrap:wrap">
                 <button class="btn btn-sm btn-outline-dark flex-fill" onclick="navigator.clipboard.writeText(document.getElementById('short-{{ $link->id }}').innerText); this.textContent='Tersalin'; setTimeout(()=>this.textContent='Salin',2000)">Salin</button>
                 <a href="{{ $shortUrl }}" class="btn btn-sm btn-outline-dark flex-fill" target="_blank">Buka</a>
+                @if(auth()->user()->role === 'admin' || auth()->id() === $link->user_id)
+                    <a href="/links/{{ $link->id }}/edit" class="btn btn-sm btn-outline-secondary flex-fill">Edit</a>
+                @endif
                 <button class="btn btn-sm btn-outline-info flex-fill" data-bs-toggle="modal" data-bs-target="#qrModal" onclick="showQrCode('{{ $shortUrl }}', '{{ $link->title ?? 'Tanpa Judul' }}')">QR</button>
                 @if(auth()->user()->role === 'admin')
-                    <form method="DELETE" action="/links/{{ $link->id }}" style="flex:1">
+                    <form method="POST" action="/links/{{ $link->id }}" style="flex:1">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-outline-danger w-100" onclick="return confirm('Yakin hapus?')">Hapus</button>

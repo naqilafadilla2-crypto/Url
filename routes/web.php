@@ -71,6 +71,15 @@ Route::get('/links', function () {
     return view('links.list', compact('links'));
 })->middleware('auth')->name('shortlink.index');
 
+Route::get('/links/{id}/edit', function ($id) {
+    $link = Link::findOrFail($id);
+    if (Auth::user()->role !== 'admin' && Auth::id() !== $link->user_id) {
+        abort(403, 'Unauthorized action');
+    }
+
+    return view('links.edit', compact('link'));
+})->middleware('auth');
+
 Route::post('/links', function (Request $request) {
     $data = $request->validate([
         'long_url' => 'required|url|max:2000',
@@ -157,6 +166,9 @@ Route::post('/generate-qr', function (Request $request) {
 // Update existing link
 Route::put('/links/{id}', function (Request $request, $id) {
     $link = Link::findOrFail($id);
+    if (Auth::user()->role !== 'admin' && Auth::id() !== $link->user_id) {
+        abort(403, 'Unauthorized action');
+    }
 
     $data = $request->validate([
         'long_url' => 'required|url|max:2000',
@@ -170,8 +182,8 @@ Route::put('/links/{id}', function (Request $request, $id) {
         'short_code' => $data['short_code'],
     ]);
 
-    return redirect('/app')->with('success', 'Link updated');
-});
+    return redirect('/links')->with('success', 'Link updated');
+})->middleware('auth');
 
 // Delete link
 Route::delete('/links/{id}', function (Request $request, $id) {
@@ -211,32 +223,31 @@ Route::get('/{code}', function ($code) {
         abort(404);
     }
     
-    // Gunakan Cache untuk link
-    $link = Cache::remember("link.{$code}", 3600, function () use ($code) {
-        return \App\Models\Link::where('short_code', $code)->where('is_active', true)->first();
-    });
+    // Lookup link langsung dari database
+    $link = \App\Models\Link::where('short_code', $code)->where('is_active', true)->first();
+    
+    if (!$link) {
+        abort(404);
+    }
 
-    if (!$link) abort(404);
-
-    // Mark request ini sebagai sudah di-handle (2 detik window)
+    // Mark request sebagai sudah di-handle (2 detik window) SEBELUM operasi lainnya
     Cache::put($requestKey, true, 2);
     
-    // Increment click count
+    // Increment click count - JANGAN duplikasi di job
     $link->increment('total_clicks');
-    
-    // Clear cache untuk link ini
-    Cache::forget("link.{$code}");
 
-    // Dispatch tracking ke Queue untuk analytics
+    // Dispatch tracking ke Queue untuk analytics (non-blocking)
+    // JANGAN tunggu hasil, langsung redirect
     try {
         \App\Jobs\ProcessLinkClick::dispatch(
             $link->id, 
             request()->ip(), 
             request()->userAgent(), 
             request()->header('referer')
-        );
+        )->onQueue('default');
     } catch (\Exception $e) {
-        //
+        // Jika job dispatch gagal, tidak masalah - sudah increment click
+        \Log::warning("Failed to dispatch ProcessLinkClick job: {$e->getMessage()}");
     }
 
     return redirect()->away($link->long_url);

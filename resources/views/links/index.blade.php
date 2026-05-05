@@ -68,7 +68,8 @@
 <div class="row g-4 mt-4">
     @foreach($links as $link)
         @php
-            $shortUrl = rtrim(config('app.url'), '/') . '/' . $link->short_code;
+            // Use the current request host untuk short URL agar accessible dari browser client
+            $shortUrl = rtrim(request()->getSchemeAndHttpHost(), '/') . '/' . $link->short_code;
         @endphp
         <div class="col-md-6 col-lg-4">
             <div class="card h-100 shadow-sm border-0" id="link-{{ $link->id }}">

@@ -9,7 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Jenssegers\Agent\Agent; // Install via composer
+use Illuminate\Support\Facades\Log;
 
 class ProcessLinkClick implements ShouldQueue {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -22,20 +22,35 @@ class ProcessLinkClick implements ShouldQueue {
     ) {}
 
     public function handle() {
-        $agent = new Agent();
-        $agent->setUserAgent($this->userAgent);
+        try {
+            // Simpan data analitik
+            $device = 'Desktop';
+            $browser = 'Unknown';
+            $platform = 'Unknown';
+            
+            // Coba parse user agent dengan aman
+            try {
+                $agent = new \Jenssegers\Agent\Agent();
+                $agent->setUserAgent($this->userAgent);
+                $device = $agent->isMobile() ? 'Mobile' : ($agent->isTablet() ? 'Tablet' : 'Desktop');
+                $browser = $agent->browser() ?: 'Unknown';
+                $platform = $agent->platform() ?: 'Unknown';
+            } catch (\Exception $e) {
+                Log::warning("Failed to parse user agent: {$e->getMessage()}");
+                // Lanjut dengan default values
+            }
 
-        // Simpan data analitik
-        Analytic::create([
-            'link_id' => $this->linkId,
-            'ip_address' => $this->ip,
-            'device' => $agent->isMobile() ? 'Mobile' : ($agent->isTablet() ? 'Tablet' : 'Desktop'),
-            'browser' => $agent->browser(),
-            'platform' => $agent->platform(),
-            'referrer' => $this->referrer,
-        ]);
-
-        // Increment total klik di MariaDB
-        Link::where('id', $this->linkId)->increment('total_clicks');
+            Analytic::create([
+                'link_id' => $this->linkId,
+                'ip_address' => $this->ip,
+                'device' => $device,
+                'browser' => $browser,
+                'platform' => $platform,
+                'referrer' => $this->referrer,
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Failed to create analytic record for link {$this->linkId}: {$e->getMessage()}");
+            // Jangan throw exception, biarkan job complete
+        }
     }
 }
